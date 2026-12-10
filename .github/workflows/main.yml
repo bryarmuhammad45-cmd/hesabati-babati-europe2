@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/
-        cp file_000000001e6081f4824766fe62933d23.png www/file_000000001e6081f4824766fe62933d23.png
+          cp file_000000001e6081f4824766fe62933d23.png www/file_000000001e6081f4824766fe62933d23.png
           echo '{"appId":"com.bryar.hesabatibabatieurope2","appName":"حساباتی بابەتی ئەورووپی","webDir":"www"}' > capacitor.config.json
 
       - name: Create Android project
