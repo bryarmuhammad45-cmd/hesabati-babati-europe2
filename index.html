@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#174b3b">
+<title>حساباتی بابەتی ئەورووپی</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f2;color:#20372f;font-family:Arial,sans-serif}
+header{background:#174b3b;color:white;padding:22px 15px;text-align:center}
+header h2{margin:0}
+main{padding:15px;max-width:650px;margin:auto}
+.card{background:white;padding:18px;margin:12px 0;border-radius:14px;box-shadow:0 2px 8px #0001}
+h3{color:#174b3b}
+button{background:#174b3b;color:white;border:0;border-radius:9px;padding:12px;margin:4px;font-size:15px}
+input{width:100%;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;background:white;padding:8px}
+nav button{font-size:13px}
+.result{font-size:22px;font-weight:bold;color:#174b3b}
+</style>
+</head>
+<body>
+<header>
+<h2>حساباتی بابەتی ئەورووپی</h2>
+<p>سیستەمی بەڕێوەبردنی کاڵا و حسابات</p>
+</header>
+<nav>
+<button onclick="show('home')">سەرەتا</button>
+<button onclick="show('buy')">کڕین</button>
+<button onclick="show('sell')">فرۆشتن</button>
+<button onclick="show('stock')">کۆگا</button>
+<button onclick="show('expense')">خەرجی</button>
+<button onclick="show('report')">ڕاپۆرت</button>
+<button onclick="show('backup')">پاراستن</button>
+</nav>
+<main id="app"></main>
+<script>
+let data=JSON.parse(localStorage.getItem('europeanAccountingBryarV2')||'{"buy":[],"sell":[],"expense":[]}');
+function save(){localStorage.setItem('europeanAccountingBryarV2',JSON.stringify(data))}
+function money(n){return Number(n||0).toLocaleString('en-US')+' د.ع'}
+function show(page){
+let html='';
+if(page==='home'){
+let b=data.buy.reduce((s,x)=>s+x.q*x.p,0);
+let v=data.sell.reduce((s,x)=>s+x.q*x.p,0);
+let e=data.expense.reduce((s,x)=>s+x.p,0);
+html=`<div class="card"><h3>کۆی گشتی</h3><p>کڕین: ${money(b)}</p><p>فرۆشتن: ${money(v)}</p><p>خەرجی: ${money(e)}</p><p>قازانجی جیاوازی: <span class="result">${money(v-b-e)}</span></p></div>`;
+}
+if(page==='buy'||page==='sell'){
+let buy=page==='buy';
+html=`<div class="card"><h3>${buy?'تۆمارکردنی کڕین':'تۆمارکردنی فرۆشتن'}</h3>
+<input id="name" placeholder="ناوی کاڵا">
+<input id="q" type="number" placeholder="دانە">
+<input id="p" type="number" placeholder="نرخی یەک دانە">
+<button onclick="add('${page}')">تۆمارکردن</button></div>`;
+}
+if(page==='expense'){
+html=`<div class="card"><h3>تۆمارکردنی خەرجی</h3><input id="name" placeholder="جۆری خەرجی"><input id="p" type="number" placeholder="بڕی خەرجی"><button onclick="add('expense')">تۆمارکردن</button></div>`;
+}
+if(page==='stock'){
+let names=[...new Set([...data.buy,...data.sell].map(x=>x.name))];
+html='<div class="card"><h3>کۆگای کاڵاکان</h3>';
+names.forEach(n=>{let b=data.buy.filter(x=>x.name===n).reduce((s,x)=>s+x.q,0);let v=data.sell.filter(x=>x.name===n).reduce((s,x)=>s+x.q,0);html+=`<p>${n}: ${b-v} دانە</p>`});
+html+='</div>';
+}
+if(page==='report'){
+html=`<div class="card"><h3>ڕاپۆرت</h3><p>ژمارەی کڕین: ${data.buy.length}</p><p>ژمارەی فرۆشتن: ${data.sell.length}</p><p>ژمارەی خەرجی: ${data.expense.length}</p></div>`;
+}
+if(page==='backup'){
+html=`<div class="card"><h3>پاراستنی زانیاری</h3><button onclick="backup()">داگرتنی پاشەکەوت</button><input type="file" id="file" accept=".json"><button onclick="restore()">گەڕاندنەوەی زانیاری</button></div>`;
+}
+document.getElementById('app').innerHTML=html;
+}
+function add(type){
+let name=document.getElementById('name').value.trim();
+let q=type==='expense'?1:Number(document.getElementById('q').value);
+let p=Number(document.getElementById('p').value);
+if(!name||!p||p<0||q<=0){alert('تکایە زانیارییەکان بە دروستی پڕ بکەرەوە');return}
+if(type==='sell'){
+let bought=data.buy.filter(x=>x.name===name).reduce((s,x)=>s+x.q,0);
+let sold=data.sell.filter(x=>x.name===name).reduce((s,x)=>s+x.q,0);
+if(q>bought-sold){alert('کاڵا بەشی ئەم فرۆشتنە ناکات');return}
+}
+data[type].push({name,q,p,date:new Date().toISOString().slice(0,10)});
+save();alert('بە سەرکەوتوویی تۆمارکرا');show('home');
+}
+function backup(){
+let blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='european-accounting-backup.json';a.click();
+}
+function restore(){
+let f=document.getElementById('file').files[0];if(!f)return alert('فایلێک هەڵبژێرە');
+let r=new FileReader();r.onload=()=>{try{data=JSON.parse(r.result);save();show('home');alert('زانیاری گەڕێندرایەوە')}catch(e){alert('فایلەکە دروست نییە')}};r.readAsText(f);
+}
+show('home');
+</script>
+</body>
+</html>
